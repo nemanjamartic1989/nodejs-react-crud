@@ -38,14 +38,14 @@ const Add = () => {
         formData.append("price", data.price);
         formData.append("cover", data.cover[0]);
 
-        // try {
+        try {
             await axios.post("http://localhost:8800/books", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
             navigate("/");
-        // } catch (err) {
-        //     console.error(err);
-        // }
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     return (

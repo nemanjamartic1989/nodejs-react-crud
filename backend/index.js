@@ -8,11 +8,10 @@ import { dirname } from 'path';
 
 const app = express();
 
-// ES Module fix za __dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// MySQL konekcija
+// MySQL connection
 const db = mysql.createConnection({
     host: "localhost",
     user: "root",
@@ -20,14 +19,23 @@ const db = mysql.createConnection({
     database: "nodejs_react"
 });
 
+// Test connection with database
+db.connect((err) => {
+    if (err) {
+        console.error('Error connecting to the database:', err);
+        process.exit(1);
+    }
+    console.log('Connected to MySQL database');
+});
+
 // Middleware
 app.use(express.json());
 app.use(cors({
-  origin: 'http://localhost:5173'
+    origin: 'http://localhost:5173'
 }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Serving image files
 
-// Multer konfiguracija za upload slike
+// Multer configuration for upload images
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
         cb(null, "uploads/");
@@ -38,9 +46,24 @@ const storage = multer.diskStorage({
     }
 });
 
-const upload = multer({ storage });
+const fileFilter = (req, file, cb) => {
+    const filetypes = /jpeg|jpg|png|gif/;
+    const mimetype = filetypes.test(file.mimetype);
+    const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
 
-// Test ruta
+    if (mimetype && extname) {
+        return cb(null, true);
+    } else {
+        cb("Error: Only images are allowed!");
+    }
+};
+
+const upload = multer({ 
+    storage,
+    fileFilter 
+});
+
+// Test route
 app.get("/", (req, res) => {
     res.json("Backend part!");
 });
@@ -80,16 +103,16 @@ app.get("/books/:id", (req, res) => {
     });
 });
 
-// Update book (ovo je bez slike – možeš dodati upload i ovde ako želiš)
-app.put("/books/:id", (req, res) => {
+// Update book
+app.put("/books/:id", upload.single("cover"), (req, res) => {
     const bookId = req.params.id;
+    const title = req.body.title;
+    const description = req.body.description;
+    const price = req.body.price;
+    const cover = req.file ? `/uploads/${req.file.filename}` : req.body.cover;// If image is not changed, use saved image
+
     const q = "UPDATE books SET `title` = ?, `description` = ?, `price` = ?, `cover` = ? WHERE id = ?";
-    const values = [
-        req.body.title,
-        req.body.description,
-        req.body.price,
-        req.body.cover,
-    ];
+    const values = [title, description, price, cover];
 
     db.query(q, [...values, bookId], (err, data) => {
         if (err) return res.send(err);
@@ -107,7 +130,7 @@ app.delete("/books/:id", (req, res) => {
     });
 });
 
-// Pokretanje servera
+// Running server
 app.listen(8800, () => {
-    console.log('Connected to backend! Listening on http://localhost:8800');
+    console.log('Server is running on http://localhost:8800');
 });

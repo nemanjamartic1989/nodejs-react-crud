@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -14,13 +14,16 @@ const schema = yup.object().shape({
         .typeError("Price must be a number")
         .positive("Price must be positive")
         .required("Price is required"),
-    cover: yup.string().required("Cover is required"),
+    cover: yup
+        .mixed()
+        .test("fileExists", "You must upload an image", value => value && value.length > 0),
 });
 
-const Update = () => {
+const Edit = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const bookId = location.pathname.split("/")[2];
+    const [book, setBook] = useState({});
 
     const {
         register,
@@ -29,18 +32,13 @@ const Update = () => {
         reset,
     } = useForm({
         resolver: yupResolver(schema),
-        defaultValues: {
-            title: "",
-            description: "",
-            price: "",
-            cover: "",
-        },
     });
 
     useEffect(() => {
         const fetchBook = async () => {
             try {
-                const res = await axios.get("http://localhost:8800/books/" + bookId);
+                const res = await axios.get(`http://localhost:8800/books/${bookId}`);
+                setBook(res.data);
                 reset(res.data);
             } catch (err) {
                 console.log("Error:", err);
@@ -51,8 +49,21 @@ const Update = () => {
     }, [bookId, reset]);
 
     const onSubmit = async (data) => {
+        const formData = new FormData();
+        formData.append("title", data.title);
+        formData.append("description", data.description);
+        formData.append("price", data.price);
+
+        if (data.cover && data.cover[0]) {
+            formData.append("cover", data.cover[0]);
+        } else {
+            formData.append("cover", book.cover);
+        }
+
         try {
-            await axios.put("http://localhost:8800/books/" + bookId, data);
+            await axios.put(`http://localhost:8800/books/${bookId}`, formData, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
             navigate("/");
         } catch (err) {
             console.log(err);
@@ -61,7 +72,7 @@ const Update = () => {
 
     return (
         <div className="form">
-            <h1>Update Book</h1>
+            <h1>Edit Book</h1>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <input type="text" placeholder="Title" {...register("title")} />
                 {errors.title && <p style={{ color: "red" }}>{errors.title.message}</p>}
@@ -72,7 +83,8 @@ const Update = () => {
                 <input type="number" placeholder="Price" {...register("price")} />
                 {errors.price && <p style={{ color: "red" }}>{errors.price.message}</p>}
 
-                <input type="text" placeholder="Cover (image URL)" {...register("cover")} />
+                <input type="file" {...register("cover")} />
+                {book.cover && <img src={`http://localhost:8800${book.cover}`} alt="Book cover" width="200px" />}
                 {errors.cover && <p style={{ color: "red" }}>{errors.cover.message}</p>}
 
                 <button className="form-button" type="submit">
@@ -84,4 +96,4 @@ const Update = () => {
     );
 };
 
-export default Update;
+export default Edit;
