@@ -14,7 +14,10 @@ const schema = yup.object().shape({
         .typeError("Price must be a number")
         .positive("Price must be positive")
         .required("Price is required"),
-    cover: yup.string().required("Cover is required"),
+    cover: yup
+        .mixed()
+        .required("Cover is required")
+        .test("fileExists", "You must upload an image", value => value && value.length > 0),
 });
 
 const Add = () => {
@@ -29,18 +32,26 @@ const Add = () => {
     });
 
     const onSubmit = async (data) => {
-        try {
-            await axios.post("http://localhost:8800/books", data);
+        const formData = new FormData();
+        formData.append("title", data.title);
+        formData.append("description", data.description);
+        formData.append("price", data.price);
+        formData.append("cover", data.cover[0]);
+
+        // try {
+            await axios.post("http://localhost:8800/books", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
             navigate("/");
-        } catch (err) {
-            console.log(err);
-        }
+        // } catch (err) {
+        //     console.error(err);
+        // }
     };
 
     return (
         <div className="form">
             <h1>Add New Book</h1>
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit)} encType="multipart/form-data">
                 <input type="text" placeholder="Title" {...register("title")} />
                 {errors.title && <p style={{ color: "red" }}>{errors.title.message}</p>}
 
@@ -50,12 +61,10 @@ const Add = () => {
                 <input type="number" placeholder="Price" {...register("price")} />
                 {errors.price && <p style={{ color: "red" }}>{errors.price.message}</p>}
 
-                <input type="text" placeholder="Cover (image URL)" {...register("cover")} />
+                <input type="file" {...register("cover")} />
                 {errors.cover && <p style={{ color: "red" }}>{errors.cover.message}</p>}
 
-                <button className="form-button" type="submit">
-                    Add
-                </button>
+                <button className="form-button" type="submit">Add</button>
             </form>
             <Link to="/">See all books</Link>
         </div>

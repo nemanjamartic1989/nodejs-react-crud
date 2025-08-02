@@ -34,7 +34,7 @@ const Books = () => {
             <div className="books">
                 {books.map(book => (
                     <div className="book" key={book.id}>
-                        {book.cover && <img src={book.cover} alt=""/>}
+                        {book.cover && <img src={`http://localhost:8800${book.cover}`} alt="Book cover" width="200px" />}
                         <h2>{book.title}</h2>
                         <p>{book.description}</p>
                         <span>{book.price}</span>
