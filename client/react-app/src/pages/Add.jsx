@@ -5,6 +5,8 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { Link } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const schema = yup.object().shape({
     title: yup.string().required("Title is required"),
@@ -42,7 +44,10 @@ const Add = () => {
             await axios.post("http://localhost:8800/books", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
-            navigate("/");
+
+            toast.success("Book added successfully!", {
+                onClose: () => navigate("/"),
+            });
         } catch (err) {
             console.error(err);
         }
@@ -67,6 +72,7 @@ const Add = () => {
                 <button className="form-button" type="submit">Add</button>
             </form>
             <Link to="/">See all books</Link>
+            <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
         </div>
     );
 };

@@ -70,7 +70,6 @@ const Edit = () => {
             toast.success("Book updated successfully!", {
                 onClose: () => navigate("/"),
             });
-
         } catch (err) {
             console.log(err);
         }
